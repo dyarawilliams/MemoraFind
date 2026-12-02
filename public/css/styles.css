@@ -885,6 +885,20 @@ legend {
     align-self: flex-start;
 }
 
+/* A card with no photograph (Capernaum, until a sign photo exists). The body
+   carries the whole card and its text sits in the middle of it, under a gold
+   rule that stands in for the top of a picture, so the three cards still line
+   up as one row. To restore a photo, remove the .cemetery-card--text-only
+   class and put the __media block back the way the other two cards have it. */
+.cemetery-card--text-only .cemetery-card__body {
+    justify-content: center;
+    border-top: 4px solid var(--gold-line);
+}
+
+.cemetery-card--text-only .cemetery-card__body p {
+    flex: 0 0 auto;
+}
+
 /* --------------------------------------------------------------------------
    Results
    -------------------------------------------------------------------------- */
