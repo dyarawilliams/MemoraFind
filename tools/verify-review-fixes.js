@@ -566,7 +566,7 @@ async function main() {
   same('the 50-row cap is still the query range', searchCall.range, [0, 49]);
   same('the count is still exact', searchCall.selectOptions, { count: 'exact' });
   same('results are still ordered by last name', searchCall.order, { column: 'last_name', options: { ascending: true } });
-  check('the page states the exact total past the cap', search.body.indexOf('65 records found') !== -1 && search.body.indexOf('showing the first 1') !== -1);
+  check('the page states the exact total past the cap', search.body.indexOf('65 records found') !== -1 && search.body.indexOf('showing 1&ndash;1') !== -1);
   check('the card shows the composed death day', search.body.indexOf('09/12/2008') !== -1);
   check('the card shows the composed birth date', search.body.indexOf('01/28/1907') !== -1);
   check('the card shows notes, moved_from and moved_to', search.body.indexOf('Stone reads 100% of the name') !== -1 && search.body.indexOf('Plot A_1') !== -1 && search.body.indexOf('Plot B\\2') !== -1);
