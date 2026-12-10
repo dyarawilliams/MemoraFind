@@ -82,7 +82,15 @@
       var _jsonLd = (typeof jsonLd === "string" && jsonLd) ? jsonLd : "";
     %>
     <% if (_jsonLd) { %><script type="application/ld+json"><%- _jsonLd %></script><% } %>
+    <% /* The mark itself: the SVG stays first so modern browsers use it, and
+          /favicon.ico is the file older Safari, feed readers and link-preview
+          tools ask for by name. /apple-touch-icon.png is what an iPhone puts
+          on the home screen instead of a screenshot. Both are built from this
+          same mark — burgundy field, gold arch, two gold rules — not a new
+          graphic. */ %>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%235c0f12'/%3E%3Cpath d='M7 26V15a9 9 0 0 1 18 0v11' fill='none' stroke='%23e0a906' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M12 19h8M12 23h5' fill='none' stroke='%23e0a906' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/styles.css" />
 </head>
@@ -114,10 +122,7 @@
                     <li><a href="/#cemeteries">Cemeteries</a></li>
                     <li><a href="/contact"<% if (_currentNav === "contact") { %> aria-current="page"<% } %>>Contact Us</a></li>
                     <li>
-                        <a class="site-nav__admin" href="/.netlify/functions/updatePage">
-                            Update a record
-                            <span class="site-nav__hint">admin login</span>
-                        </a>
+                        <a class="site-nav__admin" href="/.netlify/functions/updatePage">Update a record</a>
                     </li>
                 </ul>
             </nav>

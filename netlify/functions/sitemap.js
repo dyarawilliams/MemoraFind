@@ -29,6 +29,15 @@ const PUBLIC_LOCS = [
   BASE_URL + '/search/honeyford'
 ];
 
+/* The date the content of those five pages last changed. They are hand-written
+ * templates, so this is a fact the site holds; bump it when their copy or
+ * layout changes. Record pages carry no <lastmod>: the database stores no
+ * change date for a record, and stamping all 2,428 of them with the day the
+ * sitemap was generated would claim edits that never happened — a <lastmod>
+ * that is not accurate is one crawlers learn to ignore.
+ */
+const SITE_LASTMOD = '2026-12-10';
+
 function escapeXml(value) {
   return String(value)
     .replace(/&/g, '&amp;')
@@ -39,13 +48,14 @@ function escapeXml(value) {
 }
 
 function buildSitemap(graveIds) {
-  const locs = PUBLIC_LOCS.concat(graveIds.map(function (id) {
-    return BASE_URL + '/grave/' + id;
-  }));
   let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
   xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
-  for (let i = 0; i < locs.length; i += 1) {
-    xml += '  <url>\n    <loc>' + escapeXml(locs[i]) + '</loc>\n  </url>\n';
+  for (let i = 0; i < PUBLIC_LOCS.length; i += 1) {
+    xml += '  <url>\n    <loc>' + escapeXml(PUBLIC_LOCS[i]) + '</loc>\n';
+    xml += '    <lastmod>' + SITE_LASTMOD + '</lastmod>\n  </url>\n';
+  }
+  for (let i = 0; i < graveIds.length; i += 1) {
+    xml += '  <url>\n    <loc>' + escapeXml(BASE_URL + '/grave/' + graveIds[i]) + '</loc>\n  </url>\n';
   }
   xml += '</urlset>\n';
   return xml;
