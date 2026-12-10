@@ -116,6 +116,10 @@ function respond(state) {
     return { data: [], error: null };
   }
   if (next.error) return { data: null, count: null, error: next.error, status: 500 };
+  // PostgREST rejects a range that starts past the last row of the result.
+  if (next.rejectPastEnd && state.range && next.count !== null && state.range[0] >= next.count) {
+    return { data: null, count: null, error: { message: 'Requested range not satisfiable' }, status: 416 };
+  }
   return { data: next.rows, count: next.count, error: null, status: 200 };
 }
 
@@ -539,6 +543,19 @@ async function main() {
     'the pattern survives the query-string encoding the supabase client uses',
     roundTrip.get('last_name') === 'ilike.' + patternFor('100%_\\')
   );
+
+  // A page past the last one: the database rejects the range, and the page
+  // must fall back to the last real page instead of the unavailable state.
+  reset({
+    rows: [Object.assign({}, FULL_ROW)],
+    count: 101,
+    rejectPastEnd: true
+  });
+  const overRange = await renderSearch.handler({
+    path: '/search/capernaum',
+    queryStringParameters: { lastName: 'a', page: '4' }
+  }, {});
+  check('a page past the last one clamps to the last page, not the unavailable state', overRange.statusCode === 200 && overRange.body.indexOf('Records temporarily unavailable') === -1);
 
   reset({
     rows: [Object.assign({}, FULL_ROW)],
