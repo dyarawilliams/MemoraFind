@@ -208,12 +208,6 @@
     color: var(--gold-soft);
 }
 
-.site-nav__hint {
-    font-size: var(--fs-xs);
-    font-weight: 400;
-    color: var(--gold);
-}
-
 @media (min-width: 860px) {
     .nav-toggle {
         display: none;
@@ -259,11 +253,6 @@
     .site-nav__admin:focus-visible {
         background: var(--gold) !important;
         color: var(--ink) !important;
-    }
-
-    .site-nav__admin:hover .site-nav__hint,
-    .site-nav__admin:focus-visible .site-nav__hint {
-        color: var(--ink);
     }
 }
 
@@ -490,6 +479,17 @@
 .hero__actions .btn--ghost:focus-visible {
     background: hsl(45 95% 45% / 0.18);
     color: #fff;
+}
+
+/* On a phone the two hero buttons wrap onto separate lines, and as
+   inline-flex items each was only as wide as its own label — so they stacked
+   left-aligned at two different widths and read as one button and an
+   afterthought. Stacked in a column and stretched, they are the same width. */
+@media (max-width: 639px) {
+    .hero__actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
 }
 
 /* --------------------------------------------------------------------------
@@ -974,6 +974,13 @@ legend {
     }
 }
 
+/* Says what the italic maiden name in every card means, once, above the list. */
+.records__note {
+    margin: 0 0 var(--sp-3);
+    font-size: var(--fs-sm);
+    color: var(--ink-soft);
+}
+
 /* --------------------------------------------------------------------------
    Record card — the scannable unit of the search page
    -------------------------------------------------------------------------- */
@@ -1008,6 +1015,14 @@ legend {
     font-size: var(--fs-xl);
     margin: 0;
     color: var(--burgundy);
+}
+
+/* Under the name on a record page, when the record carries a maiden name:
+   the italics are the only sign of it, so the page says what they mean. */
+.record__name-note {
+    margin: var(--sp-2) 0 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-soft);
 }
 
 /* On a search card the name is also the link to the person's page, so the

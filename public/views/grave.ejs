@@ -216,6 +216,12 @@
                                 <li><span class="badge badge--vet">Veteran</span></li>
                             <% } %>
                         </ul>
+                        <% if (maidenName) { %>
+                            <% /* The maiden name is set in italics with no label of
+                                  its own, so a visitor can read it as a middle
+                                  name. One line says what the italics mean. */ %>
+                            <p class="record__name-note">The name in italics is the maiden name.</p>
+                        <% } %>
                     </div>
 
                     <dl class="record__facts">

@@ -39,7 +39,7 @@ Pretty URLs are Netlify redirects in `netlify.toml`, all with `status = 200`, so
 | `/contact` | `renderContact` | `contact.ejs` |
 | `/search/:cemetery` | `renderSearch` | `search.ejs` |
 | `/grave/<record id>` | `renderGrave` | `grave.ejs` |
-| `/search/update` | `getUpdateRecord` | `update.ejs` |
+| `/search/update` | `updatePage` | `update.ejs` |
 | `/sitemap.xml` | `sitemap` | — |
 | any path with no redirect and no file | — | `public/404.html` |
 
