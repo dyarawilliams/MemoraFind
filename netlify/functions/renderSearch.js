@@ -212,26 +212,37 @@ exports.handler = async function (event, context) {
     };
 
     try {
-        let pageResult = await readPage(pageNumber);
-        data = pageResult.rows;
+        // rowsPage is the page whose rows pageResult holds.
+        let rowsPage = pageNumber;
+        let pageResult;
+        try {
+            pageResult = await readPage(pageNumber);
+        } catch (error) {
+            // PostgREST rejects a range that starts past the last row. For a
+            // page past the end, read page 1 instead: its exact count tells us
+            // the last real page, which is read below. Page 1 failing too is a
+            // real database error and is handled by the catch below.
+            if (pageNumber <= 1) throw error;
+            rowsPage = 1;
+            pageResult = await readPage(1);
+        }
         totalMatches = pageResult.count;
 
         if (totalMatches !== null && totalMatches > 0) {
-            const lastPage = Math.max(1, Math.ceil(totalMatches / RESULT_LIMIT));
-            if (pageNumber > lastPage) {
-                pageNumber = lastPage;
-                pageResult = await readPage(pageNumber);
-                data = pageResult.rows;
-            }
-        } else if (totalMatches === 0 && pageNumber > 1) {
+            // Clamp a page past the end to the last real page.
+            pageNumber = Math.min(pageNumber, Math.max(1, Math.ceil(totalMatches / RESULT_LIMIT)));
+        } else if (totalMatches === 0) {
             pageNumber = 1;
-        } else if (totalMatches === null && pageNumber > 1 && data.length === 0) {
+        } else if (rowsPage !== pageNumber || (pageNumber > 1 && pageResult.rows.length === 0)) {
             // A count-less response cannot prove that a high page exists. Show
             // the first page rather than an unexplained blank result state.
             pageNumber = 1;
-            pageResult = await readPage(pageNumber);
-            data = pageResult.rows;
         }
+
+        if (pageNumber !== rowsPage) {
+            pageResult = await readPage(pageNumber);
+        }
+        data = pageResult.rows;
     } catch (error) {
         // The database could not be read. Say so plainly rather than showing an
         // empty result list, which would read as "no such person"; the real
