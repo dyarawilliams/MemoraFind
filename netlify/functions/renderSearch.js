@@ -84,6 +84,26 @@ exports.handler = async function (event, context) {
     const filterBirthYear = asText(birthYear);
     const filterDeathYear = asText(deathYear);
 
+    // Page 1 is the address without a page parameter. Invalid page values are
+    // treated as page 1; a page beyond the result set is clamped after the
+    // exact count comes back from this same search query.
+    const rawPage = (event.queryStringParameters || {}).page;
+    const pageText = (typeof rawPage === "string") ? rawPage.trim() : "";
+    const parsedPage = (/^\d+$/.test(pageText)) ? Number(pageText) : NaN;
+    const requestedPage = Number.isSafeInteger(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
+
+    const filterQuery = new URLSearchParams();
+    [
+        ["firstName", filterFirstName],
+        ["maidenName", filterMaidenName],
+        ["lastName", filterLastName],
+        ["birthYear", filterBirthYear],
+        ["deathYear", filterDeathYear]
+    ].forEach(function (entry) {
+        if (entry[1]) filterQuery.set(entry[0], entry[1]);
+    });
+    const searchQuery = filterQuery.toString();
+
     const hasSearchParams = Boolean(
         filterLastName || filterFirstName || filterMaidenName || filterBirthYear || filterDeathYear
     );
@@ -174,26 +194,55 @@ exports.handler = async function (event, context) {
 
     // The row cap is part of the query. The template can only render what the
     // database sent, so a 1000-row response is impossible rather than merely
-    // unlikely.
-    query = query.range(0, RESULT_LIMIT - 1);
-
-    // totalMatches is the exact number of matching records, or null if the
-    // database did not report one; null means the page says how many records it
-    // is showing instead of inventing a total.
+    // unlikely. A page beyond the exact result count is fetched again at the
+    // last valid offset, still using this one search query and the same 50-row
+    // page size.
     let totalMatches = null;
+    let pageNumber = requestedPage;
+
+    const readPage = async function (page) {
+        const from = (page - 1) * RESULT_LIMIT;
+        query = query.range(from, from + RESULT_LIMIT - 1);
+        const result = await query;
+        if (result.error) throw result.error;
+        return {
+            rows: (result.data || []).map(displayRecord),
+            count: (typeof result.count === "number") ? result.count : null
+        };
+    };
 
     try {
-        const { data: queryData, count: queryCount, error } = await query;
-        if (error) throw error;
-        // The base table keeps a date as three columns (month name, day, year)
-        // while the display rules read the single "MM/DD/YYYY" string with zeros
-        // for the parts that were never recorded, so each row is composed the
-        // same way the record page composes it (baseRecord.displayRecord). This
-        // is the only change to the rows themselves: the values are the ones the
-        // table holds, and a part that is not recorded stays a placeholder the
-        // display rules drop.
-        data = (queryData || []).map(displayRecord);
-        totalMatches = (typeof queryCount === "number") ? queryCount : null;
+        // rowsPage is the page whose rows pageResult holds.
+        let rowsPage = pageNumber;
+        let pageResult;
+        try {
+            pageResult = await readPage(pageNumber);
+        } catch (error) {
+            // PostgREST rejects a range that starts past the last row. For a
+            // page past the end, read page 1 instead: its exact count tells us
+            // the last real page, which is read below. Page 1 failing too is a
+            // real database error and is handled by the catch below.
+            if (pageNumber <= 1) throw error;
+            rowsPage = 1;
+            pageResult = await readPage(1);
+        }
+        totalMatches = pageResult.count;
+
+        if (totalMatches !== null && totalMatches > 0) {
+            // Clamp a page past the end to the last real page.
+            pageNumber = Math.min(pageNumber, Math.max(1, Math.ceil(totalMatches / RESULT_LIMIT)));
+        } else if (totalMatches === 0) {
+            pageNumber = 1;
+        } else if (rowsPage !== pageNumber || (pageNumber > 1 && pageResult.rows.length === 0)) {
+            // A count-less response cannot prove that a high page exists. Show
+            // the first page rather than an unexplained blank result state.
+            pageNumber = 1;
+        }
+
+        if (pageNumber !== rowsPage) {
+            pageResult = await readPage(pageNumber);
+        }
+        data = pageResult.rows;
     } catch (error) {
         // The database could not be read. Say so plainly rather than showing an
         // empty result list, which would read as "no such person"; the real
@@ -215,6 +264,10 @@ exports.handler = async function (event, context) {
         });
     }
 
+    const totalPages = (typeof totalMatches === "number")
+        ? Math.max(1, Math.ceil(totalMatches / RESULT_LIMIT))
+        : null;
+
     return renderSearchPage({
         cemetery,
         title,
@@ -226,6 +279,9 @@ exports.handler = async function (event, context) {
         // matching records (null when the database did not report one).
         resultLimit: RESULT_LIMIT,
         totalMatches,
+        pageNumber,
+        totalPages,
+        searchQuery,
         databaseUnavailable: false
     });
 };

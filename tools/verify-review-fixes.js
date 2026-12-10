@@ -116,6 +116,10 @@ function respond(state) {
     return { data: [], error: null };
   }
   if (next.error) return { data: null, count: null, error: next.error, status: 500 };
+  // PostgREST rejects a range that starts past the last row of the result.
+  if (next.rejectPastEnd && state.range && next.count !== null && state.range[0] >= next.count) {
+    return { data: null, count: null, error: { message: 'Requested range not satisfiable' }, status: 416 };
+  }
   return { data: next.rows, count: next.count, error: null, status: 200 };
 }
 
@@ -540,6 +544,19 @@ async function main() {
     roundTrip.get('last_name') === 'ilike.' + patternFor('100%_\\')
   );
 
+  // A page past the last one: the database rejects the range, and the page
+  // must fall back to the last real page instead of the unavailable state.
+  reset({
+    rows: [Object.assign({}, FULL_ROW)],
+    count: 101,
+    rejectPastEnd: true
+  });
+  const overRange = await renderSearch.handler({
+    path: '/search/capernaum',
+    queryStringParameters: { lastName: 'a', page: '4' }
+  }, {});
+  check('a page past the last one clamps to the last page, not the unavailable state', overRange.statusCode === 200 && overRange.body.indexOf('Records temporarily unavailable') === -1);
+
   reset({
     rows: [Object.assign({}, FULL_ROW)],
     count: 65
@@ -566,7 +583,7 @@ async function main() {
   same('the 50-row cap is still the query range', searchCall.range, [0, 49]);
   same('the count is still exact', searchCall.selectOptions, { count: 'exact' });
   same('results are still ordered by last name', searchCall.order, { column: 'last_name', options: { ascending: true } });
-  check('the page states the exact total past the cap', search.body.indexOf('65 records found') !== -1 && search.body.indexOf('showing the first 1') !== -1);
+  check('the page states the exact total past the cap', search.body.indexOf('65 records found') !== -1 && search.body.indexOf('showing 1&ndash;1') !== -1);
   check('the card shows the composed death day', search.body.indexOf('09/12/2008') !== -1);
   check('the card shows the composed birth date', search.body.indexOf('01/28/1907') !== -1);
   check('the card shows notes, moved_from and moved_to', search.body.indexOf('Stone reads 100% of the name') !== -1 && search.body.indexOf('Plot A_1') !== -1 && search.body.indexOf('Plot B\\2') !== -1);

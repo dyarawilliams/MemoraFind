@@ -41,12 +41,31 @@
   var reportedTotal = (typeof locals.totalMatches === "number" && locals.totalMatches >= 0) ? locals.totalMatches : null;
   /* Only a search reports a matching total: a page with nothing typed lists no
      records and states no number at all (see `awaitingSearch` above). */
-  var totalKnown = (didSearch && reportedTotal !== null && reportedTotal > rows.length) ? reportedTotal : null;
+  var totalKnown = (didSearch && reportedTotal !== null && hasResults) ? reportedTotal : null;
   var moreMayExist = didSearch && reportedTotal === null && rows.length >= resultLimit;
-  var pageTitle = (cemeteryName ? cemeteryName + " — Search records" : "Search records") + " — MemoraFind";
+  var pageNumber = (typeof locals.pageNumber === "number" && locals.pageNumber >= 1) ? locals.pageNumber : 1;
+  var totalPages = (typeof locals.totalPages === "number" && locals.totalPages >= 1) ? locals.totalPages : null;
+  var searchQuery = (typeof locals.searchQuery === "string") ? locals.searchQuery : "";
+  var pageTitle = (cemeteryName ? cemeteryName + " — Search records" : "Search records")
+      + (pageNumber > 1 ? " — Page " + pageNumber : "")
+      + " — MemoraFind";
   var pageDescription = cemeteryName
-      ? ("Search burial records for " + cemeteryName + " in Bamberg County, South Carolina by name, maiden name, birth year or death year.")
+      ? ("Search burial records for " + cemeteryName + " in Bamberg County, South Carolina by name, maiden name, birth year or death year."
+          + (pageNumber > 1 ? " Page " + pageNumber + " of the search results." : ""))
       : "Search Bamberg County, South Carolina burial records by name, maiden name, birth year or death year.";
+  var canonicalQuery = pageNumber > 1
+      ? (searchQuery ? searchQuery + "&" : "") + "page=" + pageNumber
+      : "";
+  var canonicalPath = "/search/" + cemeteryCode + (canonicalQuery ? "?" + canonicalQuery : "");
+  var pageStart = (totalKnown !== null && hasResults) ? ((pageNumber - 1) * resultLimit) + 1 : 0;
+  var pageEnd = (totalKnown !== null && hasResults) ? Math.min(pageStart + rows.length - 1, totalKnown) : 0;
+  var hasPrevious = didSearch && pageNumber > 1;
+  var hasNext = didSearch && (totalPages !== null ? pageNumber < totalPages : rows.length >= resultLimit);
+  function pageHref(targetPage) {
+      var query = searchQuery;
+      if (targetPage > 1) query += (query ? "&" : "") + "page=" + targetPage;
+      return "/search/" + cemeteryCode + (query ? "?" + query : "");
+  }
 
   /* Dates, age and the "Not recorded" wording come from
      partials/record-display.ejs — the same rules the single-record page
@@ -66,7 +85,7 @@
 <%- include('partials/header.ejs', {
       pageTitle: pageTitle,
       pageDescription: pageDescription,
-      canonicalPath: (cemeteryCode ? "/search/" + cemeteryCode : "/")
+      canonicalPath: (cemeteryCode ? canonicalPath : "/")
     }) %>
 
         <div class="page">
@@ -145,11 +164,10 @@
                             <p class="results__count">Records temporarily unavailable</p>
                         <% } else if (hasResults) { %>
                             <% if (totalKnown !== null) { %>
-                                <% /* More records match than this page shows: the exact
-                                       total is stated, and so is the fact that only the
-                                       first `resultLimit` are on it. */ %>
+                                <% /* The exact total and the exact slice on this page are
+                                       stated together, including the first page. */ %>
                                 <p class="results__count">
-                                    <%= totalKnown %> records found &mdash; showing the first <%= rows.length %>
+                                    <%= totalKnown %> records found &mdash; showing <%= pageStart %>&ndash;<%= pageEnd %>
                                 </p>
                             <% } else if (moreMayExist) { %>
                                 <% /* No total was reported, so no total is claimed. "At
@@ -174,8 +192,8 @@
 
                     <% if (totalKnown !== null) { %>
                         <p class="page__lede">
-                            These are the first <%= rows.length %> of <%= totalKnown %> matching records,
-                            listed by last name. Narrow the search above to see the rest.
+                            These are records <%= pageStart %>&ndash;<%= pageEnd %> of <%= totalKnown %> matching records,
+                            listed by last name. Use the page links below to see the rest.
                         </p>
                     <% } else if (moreMayExist) { %>
                         <p class="page__lede">
@@ -370,6 +388,17 @@
                                 </li>
                             <% }); %>
                         </ul>
+                        <% if (hasResults && (hasPrevious || hasNext)) { %>
+                            <nav class="page__toolbar" aria-label="Search result pages">
+                                <% if (hasPrevious) { %>
+                                    <a class="btn btn--ghost" href="<%= pageHref(pageNumber - 1) %>">Previous</a>
+                                <% } %>
+                                <span aria-current="page">Page <%= pageNumber %><% if (totalPages !== null) { %> of <%= totalPages %><% } %></span>
+                                <% if (hasNext) { %>
+                                    <a class="btn btn--ghost" href="<%= pageHref(pageNumber + 1) %>">Next</a>
+                                <% } %>
+                            </nav>
+                        <% } %>
                     <% } else { %>
                         <div class="empty-state">
                             <svg class="empty-state__icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
