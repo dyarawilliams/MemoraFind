@@ -46,7 +46,7 @@
 
                         <div class="form__actions">
                             <button type="submit" class="btn btn--primary">Search records</button>
-                            <button type="reset" class="btn btn--ghost">Reset</button>
+                            <button type="reset" class="btn btn--ghost">Clear filters</button>
                         </div>
                     </form>
 
@@ -70,7 +70,14 @@
                 <div class="cemetery-grid">
                     <article class="cemetery-card" data-cemetery="bcmg">
                         <div class="cemetery-card__media">
-                            <img src="/assets/bcmg.jpg" alt="The sign at Bamberg County Memory Gardens" />
+                            <% /* Both photographs are cropped to the same 16:10 shape
+                                  and re-encoded as WebP (32 KB and 56 KB, down from
+                                  55 KB and 144 KB). width/height carry the real
+                                  intrinsic size so the card holds its space while
+                                  the image loads; the CSS aspect-ratio does the
+                                  rest. They sit below the fold, so they are lazy. */ %>
+                            <img src="/assets/bcmg.webp" alt="The sign at Bamberg County Memory Gardens"
+                                 width="405" height="253" loading="lazy" decoding="async" />
                         </div>
                         <div class="cemetery-card__body">
                             <h3>Bamberg County Memory Gardens</h3>
@@ -92,7 +99,8 @@
 
                     <article class="cemetery-card" data-cemetery="honeyford">
                         <div class="cemetery-card__media">
-                            <img src="/assets/honey-ford-cemetery.jpeg" alt="The sign at Honey Ford Cemetery" />
+                            <img src="/assets/honey-ford-cemetery.webp" alt="The sign at Honey Ford Cemetery"
+                                 width="800" height="500" loading="lazy" decoding="async" />
                         </div>
                         <div class="cemetery-card__body">
                             <h3>Honey Ford Cemetery</h3>

@@ -18,9 +18,14 @@
   to = "/.netlify/functions/renderContact"
   status = 200
 
+# /search/update is the administrator's page at a readable address. It points at
+# updatePage, the same handler the header's "Update a record" link uses, because
+# that one answers the sign-in page with 200; getUpdateRecord answers 401 when
+# there is no session, which made an old bookmark or a shared link look broken.
+# The redirect has to stay above /search/:cemetery, which is force = true.
 [[redirects]]
   from = "/search/update"
-  to = "/.netlify/functions/getUpdateRecord"
+  to = "/.netlify/functions/updatePage"
   status = 200
 # One person's record page: /grave/<record ID>. It uses its own /grave/ prefix
 # because the /search/:cemetery rule below is force = true and would swallow
